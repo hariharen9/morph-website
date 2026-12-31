@@ -1,43 +1,48 @@
-import { useEffect } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-import { useLenis } from "@/lib/use-lenis";
-import { Aurora, CommandMarquee, Hero, Nav } from "@/components/site/Hero";
-import { Architecture, CTA, Footer } from "@/components/site/Outro";
+import { useEffect, useState } from "react";
+import { Converter, type Pair } from "@/components/Converter";
 import {
-  BatchShowcase,
-  FeatureBento,
-  FormatGraph,
-  TerminalDemo,
-} from "@/components/site/Sections";
+  Apps,
+  Combine,
+  Extend,
+  Footer,
+  Formats,
+  Honest,
+  Install,
+  Jobs,
+  Nav,
+} from "@/components/Sections";
+import { loadRoutes, type Routes } from "@/lib/morph";
 
 export default function App() {
-  useLenis();
+  const [routes, setRoutes] = useState<Routes | null>(null);
+  const [pair, setPair] = useState<Pair>({ from: "pdf", to: "xlsx" });
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    gsap.registerPlugin(ScrollTrigger);
-    return () => {
-      ScrollTrigger.getAll().forEach((t) => t.kill());
-    };
+    loadRoutes().then(setRoutes, () => undefined);
   }, []);
 
+  const open = (next: Pair) => {
+    setPair(next);
+    document.getElementById("top")?.scrollIntoView();
+  };
+
   return (
-    <div className="relative min-h-screen overflow-x-clip">
-      <Aurora />
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
       <Nav />
-      <main>
-        <Hero />
-        <CommandMarquee />
-        <FeatureBento />
-        <TerminalDemo />
-        <FormatGraph />
-        <BatchShowcase />
-        <Architecture />
-        <CTA />
+      <main id="main">
+        <Converter pair={pair} onChange={setPair} routes={routes} />
+        <Jobs />
+        <Combine />
+        <Formats routes={routes} onOpen={open} />
+        <Honest />
+        <Apps />
+        <Install />
+        <Extend />
       </main>
       <Footer />
-    </div>
+    </>
   );
 }

@@ -392,7 +392,7 @@ const WAYS: Way[] = [
     note: (
       <>
         For Windows. No Python needed. You can also{" "}
-        <a href={`${DOWNLOAD}/morph.exe`}>download morph.exe</a> yourself (261 MB).
+        <a href={`${DOWNLOAD}/morph.exe`}>download morph.exe</a> yourself (263 MB).
       </>
     ),
   },

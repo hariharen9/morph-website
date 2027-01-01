@@ -37,33 +37,72 @@ const OUTLINES: Record<string, (v: number) => number> = {
 
 const STEP = 1;
 
-export function outline(from: string, to: string, length: number): number[] {
+export function outline(from: string, to: string, length: number, step = STEP): number[] {
   const a = OUTLINES[from] ?? OUTLINES.document;
   const b = OUTLINES[to] ?? OUTLINES.document;
   // A clean change of shape halfway. Mixing the two only looks torn.
   const points: number[] = [];
-  for (let v = 0; v <= length + STEP; v += STEP) points.push(v < length / 2 ? a(v) : b(v));
+  for (let v = 0; v <= length + step; v += step) {
+    points.push(v < length / 2 ? a(v) : b(v));
+  }
   return points;
 }
 
+export type RegionShape = {
+  vertical: boolean;
+  at: number;
+  width: number;
+  height: number;
+  depth: number;
+  step?: number;
+  /** Cursor position along the seam axis (px). */
+  pointerAlong?: number;
+  /** Signed displacement at the cursor (px). Positive bends into the far side. */
+  bulge?: number;
+  /** Width (sigma, px) of the elastic bend. */
+  spread?: number;
+  /** Optional travelling pulse amplitude (px) & position (px). */
+  pulse?: number;
+  pulseAt?: number;
+};
+
 /** The region on the far side of the edge, as an SVG path. */
-export function regionPath(
-  points: number[],
-  o: { vertical: boolean; at: number; width: number; height: number; depth: number },
-): string {
+export function regionPath(points: number[], o: RegionShape): string {
+  const step = o.step ?? STEP;
+  const bulge = o.bulge ?? 0;
+  const spread = o.spread ?? 160;
+  const invTwoSigmaSq = 1 / (2 * spread * spread);
+  const pointerAlong = o.pointerAlong ?? 0;
+  const pulse = o.pulse ?? 0;
+  const pulseAt = o.pulseAt ?? 0;
+
+  const bendAt = (along: number) => {
+    let d = 0;
+    if (bulge !== 0) {
+      const dist = along - pointerAlong;
+      d += bulge * Math.exp(-(dist * dist) * invTwoSigmaSq);
+    }
+    if (pulse !== 0) {
+      const dist = along - pulseAt;
+      d += pulse * Math.sin(dist * 0.045) * Math.exp(-(dist * dist) / (2 * 140 * 140));
+    }
+    return d;
+  };
+
   const point = (p: number, along: number) => {
-    const across = (o.at + p * o.depth).toFixed(1);
+    const across = (o.at + p * o.depth + bendAt(along)).toFixed(1);
     return o.vertical ? `${across} ${along}` : `${along} ${across}`;
   };
   const line = points
     .map((p, i) => {
       const before = points[i - 1] ?? p;
+      const along = i * step;
       // Steps need two points at the same place, or they come out slanted.
-      const square = Math.abs(p - before) > 0.5 ? `${point(before, i * STEP)}L` : "";
-      return square + point(p, i * STEP);
+      const square = Math.abs(p - before) > 0.5 ? `${point(before, along)}L` : "";
+      return square + point(p, along);
     })
     .join("L");
   return o.vertical
-    ? `M${line}L${o.width} ${o.height + STEP}L${o.width} 0Z`
-    : `M${line}L${o.width + STEP} ${o.height}L0 ${o.height}Z`;
+    ? `M${line}L${o.width} ${o.height + step}L${o.width} 0Z`
+    : `M${line}L${o.width + step} ${o.height}L0 ${o.height}Z`;
 }

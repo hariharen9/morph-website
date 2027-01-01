@@ -35,6 +35,7 @@ export function Fit({ text }: { text: string }) {
   return (
     <span className="fit" ref={box}>
       <span
+        key={text}
         className="fit-word"
         style={{ fontSize: style.size, fontStretch: `${style.stretch.toFixed(1)}%` }}
       >
